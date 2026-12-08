@@ -1,14 +1,17 @@
-import json, time, urllib.request
+import json, sys, time, urllib.request
 
 URL = "http://127.0.0.1:18100/v1/chat/completions"
+
+# Approximate target prompt size in tokens; ~4 chars/token for this filler.
+target = int(sys.argv[1]) if len(sys.argv) > 1 else 13000
+repeats = max(1, target // 30)  # one filler copy is ~30 tokens
 
 filler = (
     "The quick brown fox jumps over the lazy dog while the server keeps streaming tokens. "
     "This is filler context used to emulate a large coding-agent system prompt. "
 )
-# ~ 13k tokens => roughly 4 chars/token => ~52k chars
 prompt = ("You are a coding agent. Read the following context carefully.\n\n"
-          + (filler * 430)
+          + (filler * repeats)
           + "\n\nReply with exactly: LONG_CONTEXT_OK and the number of times the word 'tokens' appears in the context above (estimate is fine).")
 
 payload = {
@@ -20,10 +23,10 @@ payload = {
 }
 
 data = json.dumps(payload).encode()
-print("prompt chars:", len(prompt))
+print("target tokens: ~%d | prompt chars: %d" % (target, len(prompt)))
 req = urllib.request.Request(URL, data=data, headers={"Content-Type": "application/json"})
 t0 = time.time()
-with urllib.request.urlopen(req, timeout=600) as r:
+with urllib.request.urlopen(req, timeout=1800) as r:
     out = json.load(r)
 dt = time.time() - t0
 usage = out.get("usage", {})

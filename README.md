@@ -79,10 +79,11 @@ with stock `llama.cpp`, as a cheaper fallback when the G4 pool returns `503`.
 Serves the same local OpenAI (`/v1`) and Anthropic (`/v1/messages`) endpoints on
 `127.0.0.1:18100`.
 
-Measured **~50 tok/s** decode, ~2,000–2,400 tok/s prefill, and 9.5 s for a
-13k-token Claude Code prompt at **2.73 CU/hr** (~42 hours on 115 CU). Includes
-the required Claude Code context/output caps, the `q8_0` KV recipe that avoids
-an 8.7× slowdown, and a long-context verification script.
+Measured **~53 tok/s** decode, ~2,000–2,400 tok/s prefill, and **131k context**
+on the 24 GB card: a 120,063-token prompt runs in 58 s, a 13k-token Claude Code
+prompt in 9.6 s, at **2.73 CU/hr** (~42 hours on 115 CU). Includes the required
+Claude Code context/output caps, the `q8_0` KV recipe that avoids an 8.7×
+slowdown, and a long-context verification script.
 
 ```bash
 cd colab-l4-qwen4
