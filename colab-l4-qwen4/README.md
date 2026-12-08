@@ -149,10 +149,43 @@ not just declared.
 6. **`/content` is ephemeral:** `colab stop` deletes the VM, the prebuilt
    `llama.cpp` build, and the model cache (~7.5 min to rebuild).
 
+## Idle auto-stop
+
+An idle session still bills **2.73 CU/hr** (~65 CU/day) and Google does not
+publish the idle timeout, so `idle_guard.py` stops the whole stack after a period
+with no real requests:
+
+```bash
+./idle_guard.py start                  # background daemon, 20 min default
+./idle_guard.py status                 # running? how long until it stops?
+./idle_guard.py stop                   # stop the guard only; Colab keeps running
+./idle_guard.py run --dry-run          # foreground, log decisions, never stop
+./idle_guard.py start --idle-minutes 45
+```
+
+Activity comes from llama-server's `/slots` endpoint: `id_task` increments on
+every request and `is_processing` is true while one runs. Both are plain GETs
+that do **not** count as tasks, so polling cannot keep the stack alive, and no
+server restart with `--metrics` is needed.
+
+When the threshold passes it re-checks that nothing is running, kills only the
+local `ssh -N -L` tunnel for the port (found via `/proc`, not `pkill -f`, so it
+can never kill its own shell), then runs `colab stop -s qwen4-l4` with retries.
+An unreachable server counts as idle, so a session that Colab already reclaimed
+or a tunnel that died still gets stopped instead of billing silently.
+
+State and log live in `~/.local/state/colab-l4-qwen4/` (`idle-guard.log` has one
+line per activity change and per decision). Env equivalents: `QWEN4_SESSION`,
+`QWEN4_PORT`, `QWEN4_IDLE_MINUTES`, `QWEN4_POLL_SECONDS`.
+
 ## Stop
 
 ```bash
+./idle_guard.py stop                        # guard first, or it fires later
 pkill -f "127.0.0.1:18100:127.0.0.1:8090"   # local tunnel
 colab stop -s qwen4-l4
 colab usage
 ```
+
+Stopping by hand is worth it: leaving the box up overnight costs ~65 CU — more
+than half a 115 CU balance — to avoid one ~8-minute cold start.

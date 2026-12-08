@@ -83,7 +83,8 @@ Measured **~53 tok/s** decode, ~2,000–2,400 tok/s prefill, and **131k context*
 on the 24 GB card: a 120,063-token prompt runs in 58 s, a 13k-token Claude Code
 prompt in 9.6 s, at **2.73 CU/hr** (~42 hours on 115 CU). Includes the required
 Claude Code context/output caps, the `q8_0` KV recipe that avoids an 8.7×
-slowdown, and a long-context verification script.
+slowdown, a long-context verification script, and `idle_guard.py` — an idle
+auto-stop that ends a forgotten session before it burns ~65 CU overnight.
 
 ```bash
 cd colab-l4-qwen4
