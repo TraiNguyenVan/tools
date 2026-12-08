@@ -72,6 +72,23 @@ cd colab-g4-glm53
 ./start.sh
 ```
 
+### [colab-l4-qwen4](colab-l4-qwen4)
+
+**Qwen4-35B-A3B (35B-A3B, UD-IQ4_XS)** on a **Google Colab L4** (24 GB VRAM)
+with stock `llama.cpp`, as a cheaper fallback when the G4 pool returns `503`.
+Serves the same local OpenAI (`/v1`) and Anthropic (`/v1/messages`) endpoints on
+`127.0.0.1:18100`.
+
+Measured **~50 tok/s** decode, ~2,000–2,400 tok/s prefill, and 9.5 s for a
+13k-token Claude Code prompt at **2.73 CU/hr** (~42 hours on 115 CU). Includes
+the required Claude Code context/output caps, the `q8_0` KV recipe that avoids
+an 8.7× slowdown, and a long-context verification script.
+
+```bash
+cd colab-l4-qwen4
+cat README.md
+```
+
 ### [skills](skills)
 
 Agent skills that stand on their own.
