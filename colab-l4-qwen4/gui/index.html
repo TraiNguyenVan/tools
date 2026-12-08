@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen4 · Colab L4</title>
+<style>
+  :root{
+    --bg:#0d1014; --panel:#151a21; --panel2:#1b222c; --line:#242d39;
+    --fg:#dbe3ec; --dim:#8494a7; --accent:#3ddc97; --amber:#f0b542;
+    --red:#ef6461; --blue:#5aa9e6; --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--fg);
+       font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;
+       display:flex;flex-direction:column;overflow:hidden}
+  header{display:flex;align-items:center;gap:14px;padding:10px 16px;
+         border-bottom:1px solid var(--line);background:var(--panel)}
+  h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.2px}
+  h1 span{color:var(--dim);font-weight:400}
+  .pill{font:600 11px/1 var(--mono);letter-spacing:.08em;padding:6px 10px;
+        border-radius:999px;border:1px solid var(--line);color:var(--dim);
+        background:var(--panel2);text-transform:uppercase}
+  .pill.ready{color:#0b1a13;background:var(--accent);border-color:var(--accent)}
+  .pill.busy{color:#1b1405;background:var(--amber);border-color:var(--amber)}
+  .pill.work{color:#1b1405;background:var(--amber);border-color:var(--amber);
+             animation:pulse 1.4s ease-in-out infinite}
+  .pill.offline{color:var(--red);border-color:#4a2626;background:#241618}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+  .spacer{flex:1}
+  .meta{font:12px/1.2 var(--mono);color:var(--dim);text-align:right}
+  .meta b{color:var(--fg);font-weight:600}
+
+  main{flex:1;display:grid;gap:12px;padding:12px;
+       grid-template-columns:290px minmax(0,1fr) minmax(360px,440px);min-height:0}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+          display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  section > h2{font:600 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;
+               color:var(--dim);margin:0;padding:11px 14px;border-bottom:1px solid var(--line)}
+  .body{padding:12px 14px;overflow:auto;min-height:0}
+  .stack{display:flex;flex-direction:column;gap:10px}
+
+  button{font:500 13px/1 inherit;padding:10px 12px;border-radius:8px;cursor:pointer;
+         border:1px solid var(--line);background:var(--panel2);color:var(--fg);
+         transition:filter .12s,border-color .12s}
+  button:hover:not(:disabled){filter:brightness(1.25)}
+  button:disabled{opacity:.38;cursor:not-allowed}
+  button.primary{background:#12331f;border-color:#1f5c37;color:#8ff0bb}
+  button.danger{background:#3a1d1e;border-color:#5e2a2c;color:#ffb4b1}
+  button.wide{width:100%}
+  .row{display:flex;gap:8px}
+  .row > *{flex:1}
+  .mini{font:500 12px/1 inherit;padding:8px 10px}
+  label.field{display:flex;flex-direction:column;gap:5px;font:11px/1 var(--mono);
+              letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  select,input[type=number],textarea{background:#0f141a;color:var(--fg);
+      border:1px solid var(--line);border-radius:7px;padding:8px 9px;font:13px var(--mono)}
+  textarea{resize:none;font:13px/1.5 system-ui,sans-serif}
+  .hint{font:11px/1.5 var(--mono);color:var(--dim)}
+
+  .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .metric{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+  .metric .k{font:10px/1.4 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
+  .metric .v{font:600 15px/1.4 var(--mono);margin-top:2px;word-break:break-all}
+  .v.good{color:var(--accent)} .v.warn{color:var(--amber)} .v.bad{color:var(--red)}
+
+  .tabs{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}
+  .tab{font:11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);
+       background:none;border:1px solid transparent;padding:6px 8px;border-radius:6px}
+  .tab.on{color:var(--fg);border-color:var(--line);background:var(--panel2)}
+  pre{flex:1;margin:0;padding:10px 12px;overflow:auto;white-space:pre-wrap;
+      font:11.5px/1.55 var(--mono);color:#a9b8c9;min-height:0}
+
+  #chatbody{display:flex;flex-direction:column;gap:8px;padding:12px;overflow:auto;flex:1;min-height:0}
+  .msg{border:1px solid var(--line);border-radius:9px;padding:9px 11px;
+       font:13px/1.55 system-ui,sans-serif;white-space:pre-wrap;word-wrap:break-word}
+  .msg.user{background:#16232d;border-color:#22384a;align-self:flex-end;max-width:92%}
+  .msg.bot{background:var(--panel2);max-width:96%}
+  .msg .who{font:10px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;
+            color:var(--dim);margin-bottom:5px}
+  .msg.think{background:#1a1a12;border-color:#3b3a1f;color:#cfc78f;font-size:12.5px}
+  .composer{display:flex;flex-direction:column;gap:8px;padding:10px 12px;
+            border-top:1px solid var(--line);background:var(--panel)}
+  .composer .row{align-items:center}
+  .composer .row > .grow{flex:1;display:flex;gap:8px;align-items:center;
+                         font:11px/1 var(--mono);color:var(--dim);white-space:nowrap}
+  #stats{font:11px/1.4 var(--mono);color:var(--dim);padding:0 12px 8px}
+  .err{color:var(--red)}
+  @media (max-width:1100px){
+    main{grid-template-columns:1fr;overflow:auto}
+    body{overflow:auto}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Qwen4-35B-A3B <span>· Colab L4</span></h1>
+  <div class="pill" id="pill">…</div>
+  <div class="spacer"></div>
+  <button class="mini" id="btnQuit" title="close the panel; the Colab stack keeps running">quit panel</button>
+  <div class="meta" id="meta"></div>
+</header>
+
+<main>
+  <section>
+    <h2>Stack</h2>
+    <div class="body stack">
+      <button class="primary wide" id="btnStart">Start stack</button>
+      <button class="danger wide" id="btnStop">Stop stack</button>
+      <button class="wide" id="btnRestart">Restart model server</button>
+
+      <hr style="border:none;border-top:1px solid var(--line);margin:4px 0">
+
+      <div class="row">
+        <button class="mini" id="btnTunnelUp">Tunnel up</button>
+        <button class="mini" id="btnTunnelDown">Tunnel down</button>
+      </div>
+
+      <label class="field">Idle auto-stop (minutes)
+        <input type="number" id="idleMin" min="1" max="720" step="1" value="20">
+      </label>
+      <div class="row">
+        <button class="mini" id="btnGuardOn">Arm guard</button>
+        <button class="mini" id="btnGuardOff">Disarm</button>
+      </div>
+
+      <label class="field">Context for next start
+        <select id="ctx">
+          <option value="32768">32,768</option>
+          <option value="65536">65,536</option>
+          <option value="131072">131,072 (fits L4)</option>
+          <option value="163840">163,840 (tight)</option>
+        </select>
+      </label>
+      <div class="hint" id="cfgHint"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Status &amp; job log</h2>
+    <div class="body" style="padding-bottom:8px">
+      <div class="metrics">
+        <div class="metric"><div class="k">Session</div><div class="v" id="mSession">—</div></div>
+        <div class="metric"><div class="k">Health</div><div class="v" id="mHealth">—</div></div>
+        <div class="metric"><div class="k">Context</div><div class="v" id="mCtx">—</div></div>
+        <div class="metric"><div class="k">Last task</div><div class="v" id="mTask">—</div></div>
+        <div class="metric"><div class="k">Tunnel</div><div class="v" id="mTunnel">—</div></div>
+        <div class="metric"><div class="k">Guard</div><div class="v" id="mGuard">—</div></div>
+      </div>
+      <div class="hint" id="jobStep" style="margin-top:10px"></div>
+    </div>
+    <div class="tabs">
+      <button class="tab on" data-which="job">Job</button>
+      <button class="tab" data-which="guard">Guard</button>
+      <button class="tab" data-which="tunnel">Tunnel</button>
+    </div>
+    <pre id="log">—</pre>
+  </section>
+
+  <section>
+    <h2>Chat</h2>
+    <div id="chatbody">
+      <div class="msg bot"><div class="who">panel</div>Start the stack, then talk to it here. Ctrl+Enter sends.</div>
+    </div>
+    <div id="stats"></div>
+    <div class="composer">
+      <textarea id="input" rows="3" placeholder="Ask the local model…"></textarea>
+      <div class="row">
+        <div class="grow">
+          <label><input type="checkbox" id="thinking"> thinking</label>
+          <span>max</span><input type="number" id="maxTok" value="2048" min="16" max="8192" step="16" style="width:74px">
+        </div>
+        <button class="mini" id="btnClear">Clear</button>
+        <button class="primary mini" id="btnSend">Send</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let snap = {}, logTab = "job", history = [], sending = false;
+
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  let data = {};
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+
+function clock(sec) {
+  if (sec === null || sec === undefined || isNaN(sec)) return "—";
+  sec = Math.max(0, Math.round(sec));
+  if (sec >= 3600) return Math.floor(sec/3600) + "h" + String(Math.floor((sec%3600)/60)).padStart(2,"0") + "m";
+  if (sec >= 60) return Math.floor(sec/60) + "m" + String(sec%60).padStart(2,"0") + "s";
+  return sec + "s";
+}
+const num = (n) => (n === null || n === undefined) ? "—" : Number(n).toLocaleString();
+
+function render() {
+  const job = snap.job || {}, s = snap.session || {}, srv = snap.server,
+        usage = snap.usage || {}, g = snap.guard || {}, cfg = snap.config || {};
+  const pill = $("pill");
+  let label = "offline", cls = "offline";
+  if (job.running) { label = job.kind + "…"; cls = "work"; }
+  else if (s.present && snap.http === 200) { label = (srv && srv.busy) ? "busy" : "ready"; cls = (srv && srv.busy) ? "busy" : "ready"; }
+  else if (s.present && snap.http === 503) { label = "loading"; cls = "busy"; }
+  else if (s.present) { label = "no tunnel"; cls = "busy"; }
+  else { label = "session down"; cls = "offline"; }
+  pill.textContent = label;
+  pill.className = "pill " + cls;
+
+  const bal = usage.balance, rate = usage.rate;
+  $("meta").innerHTML = (bal === null || bal === undefined)
+    ? "balance <b>—</b>"
+    : "balance <b>" + Number(bal).toFixed(2) + " CU</b><br>" +
+      "burn <b>" + Number(rate || 0).toFixed(2) + " CU/hr</b>";
+
+  const setV = (id, text, cls) => { const el = $(id); el.textContent = text; el.className = "v " + (cls || ""); };
+  setV("mSession", s.present ? s.name : "stopped", s.present ? "good" : "bad");
+  setV("mHealth", snap.http === 200 ? "200 ok" : (snap.http === 503 ? "503 loading" : "down"),
+       snap.http === 200 ? "good" : (snap.http === 503 ? "warn" : "bad"));
+  setV("mCtx", srv && srv.ctx ? num(srv.ctx) : num(cfg.ctx));
+  setV("mTask", srv && srv.task !== undefined && srv.task !== null ? num(srv.task) : "—");
+  const t = snap.tunnel || [];
+  setV("mTunnel", t.length ? "up (pid " + t[0] + ")" : "down", t.length ? "good" : "bad");
+
+  if (g.running && g.idle_for !== null && g.idle_for !== undefined) {
+    const left = (g.state && g.state.idle_seconds ? g.state.idle_seconds : 1200) - g.idle_for;
+    setV("mGuard", "stop in " + clock(left), left < 180 ? "warn" : "good");
+  } else if (g.running) {
+    setV("mGuard", "armed", "good");
+  } else {
+    setV("mGuard", "disarmed", "warn");
+  }
+
+  $("jobStep").textContent = job.running
+    ? "running: " + (job.step || job.kind)
+    : (job.kind ? "last job: " + job.kind + " " + (job.ok ? "ok" : "failed") + " · " + (job.step || "") : "");
+
+  const busy = !!job.running;
+  for (const id of ["btnStart", "btnStop", "btnRestart", "btnTunnelUp", "btnGuardOn", "btnGuardOff"])
+    $(id).disabled = busy;
+
+  $("idleMin").value = cfg.idle_minutes || 20;
+  $("ctx").value = String(cfg.ctx || 131072);
+  $("cfgHint").textContent = "model: " + (cfg.model || "").split(":")[1];
+
+  $("btnSend").disabled = sending || snap.http !== 200;
+  $("btnClear").disabled = sending;
+  $("input").placeholder = snap.http === 200 ? "Ask the local model…" : "start the stack to chat";
+}
+
+async function poll() {
+  try { snap = await api("/api/status"); render(); } catch (e) { /* backend restarting */ }
+}
+setInterval(poll, 2000); poll();
+
+async function pollLog() {
+  try {
+    const r = await fetch("/api/logs?which=" + logTab);
+    const d = await r.json();
+    const el = $("log"), atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+    el.textContent = d.text || "";
+    if (atBottom) el.scrollTop = el.scrollHeight;
+  } catch (e) {}
+}
+setInterval(pollLog, 3000); pollLog();
+
+document.querySelectorAll(".tab").forEach(btn => btn.onclick = () => {
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b === btn));
+  logTab = btn.dataset.which; pollLog();
+});
+
+async function act(path, body) {
+  try { await api(path, body || {}); await poll(); await pollLog(); }
+  catch (e) { $("stats").innerHTML = "<span class='err'>" + e.message + "</span>"; }
+}
+$("btnStart").onclick = () => act("/api/stack/start", { idle_minutes: +$("idleMin").value || 20 });
+$("btnStop").onclick = () => act("/api/stack/stop");
+$("btnRestart").onclick = () => act("/api/server/restart");
+$("btnTunnelUp").onclick = () => act("/api/tunnel", { action: "up" });
+$("btnTunnelDown").onclick = () => act("/api/tunnel", { action: "down" });
+$("btnGuardOn").onclick = () => act("/api/guard", { action: "on", idle_minutes: +$("idleMin").value || 20 });
+$("btnGuardOff").onclick = () => act("/api/guard", { action: "off" });
+$("ctx").onchange = () => act("/api/config", { ctx: +$("ctx").value });
+$("btnQuit").onclick = async () => {
+  try { await api("/api/quit", {}); } catch (e) {}
+  window.close();
+  document.body.innerHTML = "<p style='font:14px system-ui;color:#8494a7;padding:24px'>Panel closed. The Colab stack keeps running.</p>";
+};
+
+// ------------------------------------------------------------------ chat
+function addMsg(role, text, cls) {
+  const wrap = document.createElement("div");
+  wrap.className = "msg " + (cls || role);
+  const who = document.createElement("div");
+  who.className = "who";
+  who.textContent = role;
+  const body = document.createElement("div");
+  body.textContent = text;
+  wrap.append(who, body);
+  $("chatbody").appendChild(wrap);
+  $("chatbody").scrollTop = $("chatbody").scrollHeight;
+  return { wrap, body };
+}
+
+async function send() {
+  const text = $("input").value.trim();
+  if (!text || sending) return;
+  if (snap.http !== 200) { $("stats").innerHTML = "<span class='err'>server not ready</span>"; return; }
+  $("input").value = "";
+  addMsg("you", text, "user");
+  history.push({ role: "user", content: text });
+  const out = addMsg("qwen4", "", "bot");
+  const think = addMsg("thinking", "", "think");
+  think.wrap.style.display = "none";
+  sending = true; render();
+  const t0 = performance.now();
+  let textOut = "", thinkOut = "", stats = {};
+  $("stats").textContent = "generating…";
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: history,
+        max_tokens: +$("maxTok").value || 2048,
+        thinking: $("thinking").checked,
+      }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: "HTTP " + res.status }));
+      throw new Error(err.error || "request failed");
+    }
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i).trim();
+        buf = buf.slice(i + 1);
+        if (!line.startsWith("data:")) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === "[DONE]") continue;
+        let j; try { j = JSON.parse(payload); } catch (e) { continue; }
+        const d = (j.choices && j.choices[0] && j.choices[0].delta) || {};
+        if (d.reasoning_content) {
+          thinkOut += d.reasoning_content;
+          think.wrap.style.display = "";
+          think.body.textContent = thinkOut;
+        }
+        if (d.content) {
+          textOut += d.content;
+          out.body.textContent = textOut;
+          $("chatbody").scrollTop = $("chatbody").scrollHeight;
+        }
+        if (j.timings) stats = j.timings;
+        if (j.usage) stats.usage = j.usage;
+      }
+    }
+    history.push({ role: "assistant", content: textOut });
+    if (!textOut.trim() && !thinkOut.trim()) out.body.textContent = "(empty response)";
+    const secs = (performance.now() - t0) / 1000;
+    const tps = stats.predicted_per_second || (stats.usage && stats.usage.completion_tokens ? stats.usage.completion_tokens / secs : null);
+    $("stats").textContent = secs.toFixed(1) + "s" +
+      (tps ? " · " + Number(tps).toFixed(1) + " tok/s" : "") +
+      (stats.usage ? " · " + stats.usage.prompt_tokens + " in / " + stats.usage.completion_tokens + " out" : "");
+  } catch (e) {
+    out.body.innerHTML = "<span class='err'>" + e.message + "</span>";
+    $("stats").innerHTML = "<span class='err'>" + e.message + "</span>";
+    history.pop();
+  } finally {
+    sending = false; render();
+  }
+}
+
+$("btnSend").onclick = send;
+$("input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); }
+});
+$("btnClear").onclick = () => {
+  history = [];
+  $("chatbody").innerHTML = "";
+  $("stats").textContent = "";
+  addMsg("panel", "Context cleared.", "bot");
+};
+</script>
+</body>
+</html>

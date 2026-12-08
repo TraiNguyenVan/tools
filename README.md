@@ -85,6 +85,8 @@ prompt in 9.6 s, at **2.73 CU/hr** (~42 hours on 115 CU). Includes the required
 Claude Code context/output caps, the `q8_0` KV recipe that avoids an 8.7×
 slowdown, a long-context verification script, and `idle_guard.py` — an idle
 auto-stop that ends a forgotten session before it burns ~65 CU overnight.
+`gui/app.py` adds a local control panel: start/stop/restart, live health and
+balance, log tabs, and a streaming chat box.
 
 ```bash
 cd colab-l4-qwen4

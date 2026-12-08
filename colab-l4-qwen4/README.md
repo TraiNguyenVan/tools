@@ -178,6 +178,37 @@ State and log live in `~/.local/state/colab-l4-qwen4/` (`idle-guard.log` has one
 line per activity change and per decision). Env equivalents: `QWEN4_SESSION`,
 `QWEN4_PORT`, `QWEN4_IDLE_MINUTES`, `QWEN4_POLL_SECONDS`.
 
+## GUI control panel
+
+`gui/app.py` is a local panel (Python stdlib + one HTML file, no dependencies)
+that drives everything above from one window:
+
+```bash
+./gui/app.py            # serves http://127.0.0.1:18200 and opens a Chrome app window
+./gui/app.py --no-open  # serve only
+```
+
+![control panel](gui/panel.png)
+
+- **Start stack** — `colab start`, remote `llama.cpp` bootstrap, tunnel, wait for
+  `/health`, arm the idle guard. Idempotent: an existing session or tunnel is
+  reused.
+- **Restart model server** — re-runs the bootstrap (and picks up a changed
+  context size) without losing the VM or the 30 GB model cache.
+- **Stop stack** — disarms the guard first, then tunnel, then `colab stop`.
+- **Tunnel up/down** and **Guard arm/disarm** for the pieces you want to touch
+  individually.
+- **Context for next start** — 32k/64k/128k/160k, persisted to `gui/config.json`.
+- **Job log** with three tabs (job, guard, tunnel), and a **chat** panel that
+  streams from `/v1/chat/completions` through the panel, with tok/s and
+  prompt/completion counts.
+
+Closing the window leaves the panel process running (it is local and free);
+**quit panel** stops it. Neither affects the Colab session.
+
+For a safe offline smoke test of the orchestration, `QWEN4_GUI_DRY_RUN=1
+./gui/app.py --no-open` logs every command instead of running it.
+
 ## Stop
 
 ```bash
